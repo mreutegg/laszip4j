@@ -1,6 +1,6 @@
 # laszip4j
 
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.github.mreutegg/laszip4j/badge.svg)](https://maven-badges.herokuapp.com/maven-central/com.github.mreutegg/laszip4j/) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=mreutegg_laszip4j&metric=alert_status)](https://sonarcloud.io/dashboard?id=mreutegg_laszip4j) [![Build Status](https://mreutegg.visualstudio.com/laszip4j/_apis/build/status/mreutegg.laszip4j)](https://mreutegg.visualstudio.com/laszip4j/_build/latest?definitionId=1) 
+[![Maven Central](https://maven-badges.sml.io/maven-central/com.github.mreutegg/laszip4j/badge.svg)](https://maven-badges.sml.io/maven-central/com.github.mreutegg/laszip4j/) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=mreutegg_laszip4j&metric=alert_status)](https://sonarcloud.io/dashboard?id=mreutegg_laszip4j) [![Build Status](https://mreutegg.visualstudio.com/laszip4j/_apis/build/status/mreutegg.laszip4j)](https://mreutegg.visualstudio.com/laszip4j/_build/latest?definitionId=1) 
 
 The LASzip library ported to Java
 
