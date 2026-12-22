@@ -35,10 +35,17 @@ jobs:
         key: ${{ runner.os }}-sonar
         restore-keys: ${{ runner.os }}-sonar
     - name: Build with Maven
+      run: mvn -B -Pcoverage verify
+    - name: Sonar analysis
+      # Runs triggered by Dependabot are treated like fork PRs: they receive no
+      # repository secrets, so SONAR_TOKEN would be empty and the analysis would
+      # fail with "Not authorized or organization not found". Skip it there;
+      # the change is analyzed by the push-to-master run once merged.
+      if: github.actor != 'dependabot[bot]'
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      run: mvn -B -Pcoverage verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+      run: mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar
     - name: Upload to Codecov
       env:
         CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
