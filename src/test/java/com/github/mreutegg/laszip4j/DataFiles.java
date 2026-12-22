@@ -29,7 +29,7 @@ import java.nio.file.Files;
 public class DataFiles extends ExternalResource {
 
     public static final String LAZ_NAME = "26690_12570.laz";
-    private static final String LAZ_BASE_URL = "http://maps.zh.ch/download/hoehen/2014/lidar";
+    private static final String LAZ_BASE_URL = "https://maps.zh.ch/download/hoehen/2014/lidar";
     public static final int LAZ_NUM_POINT_RECORDS = 265401;
 
     public static final String LAS_NAME = "2312.las";
