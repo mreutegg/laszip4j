@@ -17,14 +17,19 @@
 package com.github.mreutegg.laszip4j;
 
 import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.config.ConnectionConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.apache.hc.core5.util.Timeout;
 import org.junit.rules.ExternalResource;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URI;
 import java.nio.file.Files;
+import java.nio.file.Path;
 
 public class DataFiles extends ExternalResource {
 
@@ -57,6 +62,8 @@ public class DataFiles extends ExternalResource {
     // file created with txt2las as described here: https://groups.google.com/g/lasroom/c/DWQ2GXKE8f8
     public static final String EXTRA_TYPES_NAME = "extra-bytes.las";
 
+    private static final int DOWNLOAD_ATTEMPTS = 3;
+
     private final File target = new File("target");
     private final File resources = new File(new File("src", "test"), "resources");
 
@@ -88,13 +95,35 @@ public class DataFiles extends ExternalResource {
 
     private static void download(String uri, File file) throws Exception {
         URI url = new URI(uri);
-        try (CloseableHttpClient client = HttpClients.createDefault()) {
-            client.execute(new HttpGet(url), response -> {
-                try (OutputStream out = Files.newOutputStream(file.toPath())) {
-                    response.getEntity().writeTo(out);
+        ConnectionConfig connectionConfig = ConnectionConfig.custom()
+                // fail fast when the host is unreachable; the HttpClient default is 3 minutes
+                .setConnectTimeout(Timeout.ofSeconds(10))
+                .build();
+        // download to a temporary file first and move it to the target on success, so that
+        // a failed download never leaves a partial file behind at the target location
+        Path tempPath = file.toPath().resolveSibling(file.getName() + ".tmp");
+        try (CloseableHttpClient client = HttpClients.custom()
+                .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()
+                        .setDefaultConnectionConfig(connectionConfig)
+                        .build())
+                .build()) {
+            for (int attempt = 1; ; attempt++) {
+                try {
+                    client.execute(new HttpGet(url), response -> {
+                        try (OutputStream out = Files.newOutputStream(tempPath)) {
+                            response.getEntity().writeTo(out);
+                        }
+                        return true;
+                    });
+                    Files.move(tempPath, file.toPath());
+                    return;
+                } catch (IOException e) {
+                    Files.deleteIfExists(tempPath);
+                    if (attempt >= DOWNLOAD_ATTEMPTS) {
+                        throw e;
+                    }
                 }
-                return true;
-            });
+            }
         }
     }
 }
