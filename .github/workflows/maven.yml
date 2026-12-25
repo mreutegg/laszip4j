@@ -34,6 +34,18 @@ jobs:
         path: ~/.sonar/cache
         key: ${{ runner.os }}-sonar
         restore-keys: ${{ runner.os }}-sonar
+    - name: Cache test data
+      # The fixture URLs are immutable; caching the files keeps CI runs from
+      # depending on third-party host availability. Bump the key version when
+      # a fixture URL changes.
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          target/26690_12570.laz
+          target/2312.las
+          target/autzen-classified.copc.laz
+        key: ${{ runner.os }}-test-data-v1
+        restore-keys: ${{ runner.os }}-test-data-
     - name: Build with Maven
       run: mvn -B -Pcoverage verify
     - name: Sonar analysis
