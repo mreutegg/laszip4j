@@ -30,6 +30,7 @@ import java.io.OutputStream;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 
 public class DataFiles extends ExternalResource {
 
@@ -96,8 +97,10 @@ public class DataFiles extends ExternalResource {
     private static void download(String uri, File file) throws Exception {
         URI url = new URI(uri);
         ConnectionConfig connectionConfig = ConnectionConfig.custom()
-                // fail fast when the host is unreachable; the HttpClient default is 3 minutes
+                // fail fast when the host is unreachable or the transfer stalls;
+                // the HttpClient defaults are 3 minutes
                 .setConnectTimeout(Timeout.ofSeconds(10))
+                .setSocketTimeout(Timeout.ofSeconds(30))
                 .build();
         // download to a temporary file first and move it to the target on success, so that
         // a failed download never leaves a partial file behind at the target location
@@ -110,6 +113,14 @@ public class DataFiles extends ExternalResource {
             for (int attempt = 1; ; attempt++) {
                 try {
                     client.execute(new HttpGet(url), response -> {
+                        int code = response.getCode();
+                        if (code < 200 || code >= 300) {
+                            if (code >= 400 && code < 500) {
+                                // a client error such as 404 will not fix itself by retrying
+                                throw new IllegalStateException("HTTP " + code + " downloading " + uri);
+                            }
+                            throw new IOException("HTTP " + code + " downloading " + uri);
+                        }
                         try (OutputStream out = Files.newOutputStream(tempPath)) {
                             response.getEntity().writeTo(out);
                         }
@@ -120,6 +131,13 @@ public class DataFiles extends ExternalResource {
                 } catch (IOException e) {
                     Files.deleteIfExists(tempPath);
                     if (attempt >= DOWNLOAD_ATTEMPTS) {
+                        throw new IOException("failed to download " + uri + " after " + attempt + " attempts", e);
+                    }
+                    try {
+                        // back off before the next attempt; transient network errors often clear within seconds
+                        Thread.sleep(TimeUnit.SECONDS.toMillis(2L * attempt));
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
                         throw e;
                     }
                 }
